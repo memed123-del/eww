@@ -1,7 +1,8 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { GoogleGenAI } from "@google/genai";
+// Note: Server-side GenAI SDK should not be imported in client bundle.
+// We'll call a serverless endpoint `/api/generate-image` instead.
 import { 
   LayoutDashboard, 
   Package, 
@@ -74,28 +75,28 @@ const AdminPage: React.FC = () => {
     setIsGeneratingImage(true);
 
     try {
-      const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
-      // Using Imagen model for high-quality product image generation
-      const response = await ai.models.generateImages({
-        model: 'imagen-3.0-generate-001',
-        prompt: `${aiPrompt} professional product photography, studio lighting, 4k, minimalist beauty aesthetic, white background`,
-        config: {
-          numberOfImages: 1,
-          aspectRatio: '1:1',
-          outputMimeType: 'image/jpeg',
-        },
+      const res = await fetch('/api/generate-image', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt: aiPrompt })
       });
 
-      const base64String = response.generatedImages?.[0]?.image?.imageBytes;
-      if (base64String) {
-        const imageUrl = `data:image/jpeg;base64,${base64String}`;
-        setFormData({ ...formData, image: imageUrl });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({ message: 'Unknown error' }));
+        alert(`Image generation failed: ${err.message || res.statusText}`);
+        return;
+      }
+
+      const data = await res.json();
+      // Expecting { imageUrl: 'data:image/jpeg;base64,...' }
+      if (data?.imageUrl) {
+        setFormData({ ...formData, image: data.imageUrl });
       } else {
-        alert("Failed to generate image. Please try again.");
+        alert('No image returned from generator');
       }
     } catch (error) {
-      console.error("Image generation failed:", error);
-      alert("Error generating image. Please check your prompt and try again.");
+      console.error('Image generation failed:', error);
+      alert('Error generating image. Please try again later.');
     } finally {
       setIsGeneratingImage(false);
     }

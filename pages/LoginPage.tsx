@@ -14,14 +14,19 @@ const LoginPage: React.FC = () => {
     setError('');
 
     // Admin Login Check
-    if (email === 'admin@glowbeauty.com' && password === 'admin') {
+    if (email === 'admin@glowbeauty.com' && password === 'glowadmin323') {
       localStorage.setItem('glow_admin_auth', 'true');
+      // also set user auth for convenience
+      localStorage.setItem('glow_user_auth', 'true');
       navigate('/admin');
       return;
     }
 
     // Regular User Login Simulation
     if (email && password) {
+      // persist regular user session in localStorage so login survives refresh
+      localStorage.setItem('glow_user_auth', 'true');
+      localStorage.setItem('glow_user_email', email);
       navigate('/');
     } else {
       setError('Please enter valid credentials.');
